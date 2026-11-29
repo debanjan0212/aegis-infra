@@ -1,0 +1,13 @@
+# Working folders that OpenTofu and Terragrunt create
+.terraform/
+.terragrunt-cache/
+
+# State kept on this machine (local and bare metal targets). Encrypted, but still not for Git.
+.state/
+
+# Terragrunt copies each module's lock file next to the unit. The copies in modules/ are the ones we keep.
+live/**/.terraform.lock.hcl
+
+# Cluster credentials
+kubeconfig*.yaml
+talosconfig*

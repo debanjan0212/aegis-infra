@@ -1,0 +1,74 @@
+# Two jobs. The first checks every module without touching any cloud.
+# The second builds a real cluster on kind inside the runner, checks it, and removes it.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint and module tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/install-tools.sh
+      - run: make lint
+      - run: make test
+
+  kind:
+    name: Real cluster on kind (create, check, destroy)
+    needs: check
+    runs-on: ubuntu-latest
+    env:
+      TG_NON_INTERACTIVE: "true"
+      TARGET: local/kind
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/install-tools.sh
+      - name: Make a passphrase for this run's state
+        run: |
+          passphrase="$(openssl rand -hex 24)"
+          echo "::add-mask::$passphrase"
+          echo "TF_VAR_state_passphrase=$passphrase" >>"$GITHUB_ENV"
+      - name: Create the cluster and install the platform
+        run: make apply
+      - name: The state file on disk is encrypted
+        run: |
+          state=.state/live/local/kind/cluster/tofu.tfstate
+          test -s "$state"
+          if grep -q "kind_cluster" "$state"; then echo "state is readable as plain text" && exit 1; fi
+      - name: The cluster answers and Argo CD is running
+        run: |
+          make kubeconfig
+          export KUBECONFIG="$PWD/kubeconfig-local-kind.yaml"
+          kubectl wait --for=condition=Ready nodes --all --timeout=180s
+          kubectl -n argocd wait --for=condition=Available deployment --all --timeout=300s
+          kubectl -n argocd get pods
+      - name: Show what the cluster was doing (only when a step failed)
+        if: failure()
+        run: |
+          make kubeconfig || exit 0
+          export KUBECONFIG="$PWD/kubeconfig-local-kind.yaml"
+          kubectl get nodes -o wide || true
+          kubectl get pods -A -o wide || true
+          kubectl -n argocd get jobs || true
+          kubectl -n argocd get events --sort-by=.lastTimestamp | tail -40 || true
+          kubectl -n argocd describe pods | grep -E "^Name:|Image:|State:|Reason:|Message:|Warning" | tail -80 || true
+      - name: Remove everything
+        if: always()
+        run: make destroy
+      - name: Nothing is left running
+        run: test -z "$(docker ps -q --filter label=io.x-k8s.kind.cluster)"
