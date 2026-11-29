@@ -67,11 +67,6 @@ resource "helm_release" "argocd" {
   })]
 }
 
-output "argocd_namespace" {
-  description = "Namespace Argo CD runs in."
-  value       = helm_release.argocd.namespace
-}
-
 # How this module signs in to the cluster. Handy when a plan fails with "Unauthorized".
 output "signs_in_with" {
   description = "How this module signs in to the cluster. Handy when a plan fails with Unauthorized."

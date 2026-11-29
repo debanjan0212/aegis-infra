@@ -21,7 +21,6 @@ mock_provider "aws" {
     defaults = {
       endpoint              = "https://aegis-test.example.invalid"
       certificate_authority = [{ data = "Y2E=" }]
-      identity              = [{ oidc = [{ issuer = "https://oidc.example.invalid/id/mock" }] }]
     }
   }
 }

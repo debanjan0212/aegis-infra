@@ -22,15 +22,8 @@ variable "workers" {
   default     = 1
 }
 
-variable "node_image" {
-  description = "kindest/node image. Leave empty to use the image this provider version ships with."
-  type        = string
-  default     = null
-}
-
 resource "kind_cluster" "this" {
   name            = var.name
-  node_image      = var.node_image
   wait_for_ready  = true
   kubeconfig_path = "${path.module}/kubeconfig.yaml" # kind insists on writing one; the output below is what callers use
 

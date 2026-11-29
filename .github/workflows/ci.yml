@@ -57,6 +57,16 @@ jobs:
           kubectl wait --for=condition=Ready nodes --all --timeout=180s
           kubectl -n argocd wait --for=condition=Available deployment --all --timeout=300s
           kubectl -n argocd get pods
+      - name: Show what the cluster was doing (only when a step failed)
+        if: failure()
+        run: |
+          make kubeconfig || exit 0
+          export KUBECONFIG="$PWD/kubeconfig-local-kind.yaml"
+          kubectl get nodes -o wide || true
+          kubectl get pods -A -o wide || true
+          kubectl -n argocd get jobs || true
+          kubectl -n argocd get events --sort-by=.lastTimestamp | tail -40 || true
+          kubectl -n argocd describe pods | grep -E "^Name:|Image:|State:|Reason:|Message:|Warning" | tail -80 || true
       - name: Remove everything
         if: always()
         run: make destroy

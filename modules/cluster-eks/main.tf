@@ -73,7 +73,7 @@ variable "node_max" {
 variable "tags" {
   description = "Tags for every resource."
   type        = map(string)
-  default     = {}
+  default     = { managed-by = "aegis-infra" }
 }
 
 data "aws_availability_zones" "available" {
@@ -309,9 +309,4 @@ output "kubeconfig" {
       }
     }]
   })
-}
-
-output "oidc_issuer_url" {
-  description = "Address that issues the cluster's identity tokens. Needed when pods get cloud identities."
-  value       = aws_eks_cluster.this.identity[0].oidc[0].issuer
 }

@@ -66,16 +66,10 @@ variable "node_max" {
   default     = 4
 }
 
-variable "kubelogin_mode" {
-  description = "How kubelogin signs in: azurecli for a person, workloadidentity or spn for a pipeline."
-  type        = string
-  default     = "azurecli"
-}
-
 variable "tags" {
   description = "Tags for every resource."
   type        = map(string)
-  default     = {}
+  default     = { managed-by = "aegis-infra" }
 }
 
 data "azurerm_client_config" "current" {}
@@ -186,14 +180,9 @@ output "kubeconfig" {
           command         = "kubelogin"
           interactiveMode = "Never"
           # The long id is Microsoft's public id for the AKS sign-in service. It is the same for every cluster.
-          args = ["get-token", "--login", var.kubelogin_mode, "--server-id", "6dae42f8-4368-4678-94ff-3960e28e3630"]
+          args = ["get-token", "--login", "azurecli", "--server-id", "6dae42f8-4368-4678-94ff-3960e28e3630"]
         }
       }
     }]
   })
-}
-
-output "oidc_issuer_url" {
-  description = "Address that issues the cluster's identity tokens. Needed when pods get cloud identities."
-  value       = azurerm_kubernetes_cluster.this.oidc_issuer_url
 }
