@@ -64,6 +64,11 @@ resource "helm_release" "argocd" {
     # Sign-in will come from Keycloak over OIDC, so the bundled Dex is not needed.
     dex           = { enabled = false }
     notifications = { enabled = false }
+
+    # The chart pulls Redis from Amazon's public registry, which answers "429 Too Many Requests"
+    # to shared addresses such as CI runners. It is the same official image on Docker Hub.
+    # The tag is left to the chart, so it moves with chart upgrades.
+    redis = { image = { repository = "docker.io/library/redis" } }
   })]
 }
 
