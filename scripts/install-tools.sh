@@ -33,6 +33,7 @@ unzip -oq "$tmp/tflint.zip" tflint -d "$bin"
 # Make the tools visible to the next steps of a GitHub Actions job.
 if [ -n "${GITHUB_PATH:-}" ]; then echo "$bin" >>"$GITHUB_PATH"; fi
 
-"$bin/tofu" version | head -1
+# sed reads the whole output. `head -1` would close the pipe early and fail the script under pipefail.
+"$bin/tofu" version | sed -n 1p
 "$bin/terragrunt" --version
-"$bin/tflint" --version | head -1
+"$bin/tflint" --version | sed -n 1p

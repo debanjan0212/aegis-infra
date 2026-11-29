@@ -20,6 +20,9 @@ locals {
     gcs = {
       bucket = get_env("AEGIS_STATE_BUCKET", "")
       prefix = dirname(local.key)
+      # Used only when Terragrunt creates the bucket on the first run.
+      project  = get_env("GOOGLE_PROJECT", "")
+      location = try(local.target.region, "")
     }
     s3 = {
       bucket       = get_env("AEGIS_STATE_BUCKET", "")
